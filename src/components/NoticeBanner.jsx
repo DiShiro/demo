@@ -1,0 +1,22 @@
+const ICONS = {
+  error: "✕",
+  warning: "⚠",
+  info: "ℹ",
+};
+
+export default function NoticeBanner({ notice, onClose }) {
+  return (
+    <div className={`notice notice-${notice.type}`}>
+      <div className="notice-body">
+        <span className="notice-icon">{ICONS[notice.type] || "ℹ"}</span>
+        <div>
+          <strong>{notice.title}</strong>
+          <div>{notice.message}</div>
+        </div>
+      </div>
+      <button type="button" className="btn" onClick={onClose}>
+        Закрыть
+      </button>
+    </div>
+  );
+}
