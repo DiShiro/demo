@@ -1,44 +1,61 @@
-export function hasOrdersInPreviousMonth(productId, orders, today = new Date()) {
-  const prevMonthDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  const targetYear = prevMonthDate.getFullYear();
-  const targetMonth = prevMonthDate.getMonth();
+export function getImageSrc(product) {
+  const raw = product?.image;
 
-  return orders.some((order) => {
-    const orderDate = new Date(order.order_date);
-    const samePrevMonth =
-      orderDate.getFullYear() === targetYear &&
-      orderDate.getMonth() === targetMonth;
-    if (!samePrevMonth) {
-      return false;
-    }
-    return order.items.some((item) => item.product_id === productId);
-  });
+  if (!raw || !String(raw).trim()) {
+    return "/picture.png";
+  }
+
+  const value = String(raw).trim();
+
+  if (value.startsWith("/") || value.startsWith("http")) {
+    return value;
+  }
+
+  return `/images/${value}`;
 }
 
-export function enrichProduct(product, categories, orders) {
-  const totalStock = product.variants.reduce((sum, v) => sum + v.quantity, 0);
-  const hasPrevOrders = hasOrdersInPreviousMonth(product.id, orders);
-  const discountPercent = hasPrevOrders ? 0 : 25;
-  const discountedPrice = Math.round(
-    product.base_price * (1 - discountPercent / 100)
+export function getCategoryName(product) {
+  return (
+    product?.category?.name ||
+    product?.categoryName ||
+    product?.category_name ||
+    "Без категории"
   );
-  const category = categories.find((c) => c.id === product.category_id);
+}
+
+export function getStockInfo(product) {
+  const stock = Number(product?.stock ?? 0);
 
   return {
-    ...product,
-    price: product.base_price,
-    categoryName: category ? category.name : "Без категории",
-    totalStock,
-    stockLabel: totalStock > 5 ? "много" : "мало",
-    isLowStock: totalStock <= 3,
-    discountPercent,
-    discountedPrice,
+    totalStock: stock,
+    stockLabel: stock > 5 ? "много" : "мало",
+    isLowStock: stock <= 3,
   };
 }
 
-export function getImageSrc(product) {
-  if (product.image && product.image.trim() !== "") {
-    return product.image;
+export function prepareProduct(product) {
+  const stockInfo = getStockInfo(product);
+  const price = Number(product?.price ?? product?.base_price ?? 0);
+  const discountPercent = Number(product?.discountPercent ?? 0);
+  const finalPrice = Number(product?.finalPrice ?? price);
+
+  return {
+    ...product,
+    categoryName: getCategoryName(product),
+    ...stockInfo,
+    price,
+    discountPercent,
+    finalPrice,
+  };
+}
+
+export function getProductTitle(product) {
+  const manufacturer =
+    product?.manufacturerName || product?.manufacturer_name || "";
+
+  if (manufacturer) {
+    return `${manufacturer} | ${product.name}`;
   }
-  return "/picture.png";
+
+  return product?.name || "Товар";
 }

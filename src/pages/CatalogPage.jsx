@@ -1,50 +1,74 @@
-import { useMemo, useState } from "react";
-import { enrichProduct } from "../utils/catalogLogic";
+import { useEffect, useState } from "react";
+import { getCategories, getProducts } from "../services/api";
+import { prepareProduct } from "../utils/catalogLogic";
 import ProductCard from "../components/ProductCard";
 
-export default function CatalogPage({
-  products,
-  categories,
-  orders,
-  user,
-  catalogTitle,
-  onSelectProduct,
-}) {
+export default function CatalogPage({ user, catalogTitle, onSelectProduct }) {
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [sortBy, setSortBy] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const enrichedProducts = useMemo(
-    () => products.map((item) => enrichProduct(item, categories, orders)),
-    [products, categories, orders]
-  );
+  useEffect(() => {
+    let cancelled = false;
 
-  const visibleProducts = useMemo(() => {
-    let result = [...enrichedProducts];
-
-    if (categoryId && categoryId !== "all") {
-      result = result.filter(
-        (item) => String(item.category_id) === String(categoryId)
-      );
+    async function loadCategories() {
+      try {
+        const data = await getCategories();
+        if (!cancelled) {
+          setCategories(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message);
+        }
+      }
     }
 
-    const query = search.trim().toLowerCase();
-    if (query) {
-      result = result.filter(
-        (item) =>
-          item.name.toLowerCase().includes(query) ||
-          item.description.toLowerCase().includes(query)
-      );
-    }
+    loadCategories();
 
-    if (sortBy === "price_asc") {
-      result.sort((a, b) => a.discountedPrice - b.discountedPrice);
-    } else if (sortBy === "price_desc") {
-      result.sort((a, b) => b.discountedPrice - a.discountedPrice);
-    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-    return result;
-  }, [enrichedProducts, categoryId, search, sortBy]);
+  useEffect(() => {
+    let cancelled = false;
+
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        const data = await getProducts({
+          search,
+          categoryId: categoryId === "all" ? "" : categoryId,
+          sort: sortBy,
+        });
+
+        if (!cancelled) {
+          setProducts((Array.isArray(data) ? data : []).map(prepareProduct));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message);
+          setProducts([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, categoryId, sortBy]);
 
   return (
     <div>
@@ -61,6 +85,7 @@ export default function CatalogPage({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+
           <select
             className="select"
             value={categoryId}
@@ -68,11 +93,12 @@ export default function CatalogPage({
           >
             <option value="all">Все категории</option>
             {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
+              <option key={cat.id} value={String(cat.id)}>
                 {cat.name}
               </option>
             ))}
           </select>
+
           <select
             className="select"
             value={sortBy}
@@ -97,11 +123,24 @@ export default function CatalogPage({
         </div>
       )}
 
-      {visibleProducts.length === 0 ? (
+      {error && (
+        <div className="notice notice-error">
+          <div className="notice-body">
+            <span className="notice-icon">✕</span>
+            <span>{error}</span>
+          </div>
+        </div>
+      )}
+
+      {loading && <div className="panel">Загрузка...</div>}
+
+      {!loading && !error && products.length === 0 && (
         <div className="panel">Товары не найдены.</div>
-      ) : (
+      )}
+
+      {!loading && !error && products.length > 0 && (
         <div className="catalog-list">
-          {visibleProducts.map((product) => (
+          {products.map((product) => (
             <ProductCard
               key={product.id}
               product={product}

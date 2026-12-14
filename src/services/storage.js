@@ -1,17 +1,22 @@
-export const STORAGE_KEY = "pr_de_state_variantA";
+const USER_KEY = "pr_de_user_variantA";
 
-export function loadFromStorage(key, fallbackValue) {
+export function loadUser() {
   try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallbackValue;
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    return fallbackValue;
+    return null;
   }
 }
 
-export function saveToStorage(key, value) {
+export function saveUser(user) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    if (user) {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(USER_KEY);
+    }
   } catch {
+    // ignore
   }
 }

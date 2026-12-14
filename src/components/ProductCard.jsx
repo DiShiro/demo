@@ -1,4 +1,4 @@
-import { getImageSrc } from "../utils/catalogLogic";
+import { getImageSrc, getProductTitle } from "../utils/catalogLogic";
 
 export default function ProductCard({ product, onSelect }) {
   const cardClass = product.isLowStock
@@ -10,6 +10,8 @@ export default function ProductCard({ product, onSelect }) {
     event.currentTarget.src = "/picture.png";
   };
 
+  const composition = product.composition || product.description || "";
+
   return (
     <article className={cardClass} onClick={() => onSelect(product.id)}>
       <img
@@ -18,34 +20,29 @@ export default function ProductCard({ product, onSelect }) {
         alt={product.name}
         onError={handleImageError}
       />
+
       <div>
-        <h3 className="product-title">
-          {product.manufacturer_name} | {product.name}
-        </h3>
+        <h3 className="product-title">{getProductTitle(product)}</h3>
         <div className="product-meta">
           <span>Категория: {product.categoryName}</span>
           <span>
             Количество: {product.stockLabel} (всего {product.totalStock} шт.)
           </span>
-          <span>Состав: {product.composition}</span>
+          {composition && <span>Состав: {composition}</span>}
         </div>
       </div>
+
       <div className="product-price-col">
         {product.discountPercent > 0 ? (
           <>
             <span className="price-old">{product.price} ₽</span>
-            <span className="price-current">{product.discountedPrice} ₽</span>
+            <span className="price-current">{product.finalPrice} ₽</span>
             <span className="discount-badge">
               Скидка −{product.discountPercent}%
             </span>
           </>
         ) : (
-          <>
-            <span className="price-current">{product.price} ₽</span>
-            <span style={{ fontSize: "0.8rem", color: "#475569" }}>
-              Без скидки
-            </span>
-          </>
+          <span className="price-current">{product.finalPrice} ₽</span>
         )}
       </div>
     </article>

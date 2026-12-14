@@ -1,10 +1,15 @@
+const ROLE_LABELS = {
+  client: "Клиент",
+  manager: "Менеджер",
+  admin: "Администратор",
+};
+
 export default function Header({
   companyName,
   user,
   onNavigate,
   onLogout,
-  canManageOrders,
-  draftCount,
+  canViewOrders,
 }) {
   return (
     <header className="app-header">
@@ -17,10 +22,7 @@ export default function Header({
       </div>
 
       <div className="header-actions">
-        {draftCount > 0 && (
-          <span className="discount-badge">В черновике: {draftCount}</span>
-        )}
-        {canManageOrders && (
+        {canViewOrders && (
           <button
             type="button"
             className="btn"
@@ -29,11 +31,14 @@ export default function Header({
             Заказы
           </button>
         )}
+
         {user ? (
           <>
             <div className="user-badge">
-              <div className="user-fio">{user.full_name}</div>
-              <div className="user-role">{user.role_name}</div>
+              <div className="user-fio">{user.fullName}</div>
+              <div className="user-role">
+                {ROLE_LABELS[user.role] || user.role}
+              </div>
             </div>
             <button type="button" className="btn" onClick={onLogout}>
               Выйти
